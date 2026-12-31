@@ -1,5 +1,5 @@
 // Pianoskolan: network first, cache as fallback, so the app also starts without internet.
-const CACHE = 'pianoskolan-7';
+const CACHE = 'pianoskolan-8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const FONTS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 

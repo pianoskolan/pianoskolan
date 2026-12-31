@@ -98,7 +98,12 @@ button:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}
 .row button{border:0;background:#f4e2bf;border-radius:99px;min-width:calc(11.5*var(--u));height:calc(11.5*var(--u));font-size:calc(4.8*var(--u));font-weight:600;padding:0 calc(3*var(--u));cursor:pointer}
 .row button.r{font-size:calc(7*var(--u));line-height:1;padding:0}
 .row button[aria-pressed=true]{background:#2b1d12;color:#fff3dc}
-.sheet input{width:100%;height:calc(9*var(--u));margin:0;accent-color:#b3122e}
+.sheet input{width:100%;height:calc(9*var(--u));margin:0;-webkit-appearance:none;appearance:none;background:transparent;touch-action:none;cursor:pointer}
+.sheet input::-webkit-slider-runnable-track{height:calc(2*var(--u));border-radius:99px;background:linear-gradient(#b3122e,#b3122e) 0 0/var(--p,50%) 100% no-repeat #ead9b8}
+.sheet input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:calc(var(--u) - 15px);border:3px solid #fff;border-radius:50%;background:#b3122e;box-shadow:0 1px 5px rgba(43,29,18,.45)}
+.sheet input::-moz-range-track{height:calc(2*var(--u));border-radius:99px;background:#ead9b8}
+.sheet input::-moz-range-progress{height:calc(2*var(--u));border-radius:99px;background:#b3122e}
+.sheet input::-moz-range-thumb{width:24px;height:24px;border:3px solid #fff;border-radius:50%;background:#b3122e}
 #hold circle{fill:#ead9b8}
 #hold circle.on{fill:#3cae4a}
 .msg{flex:none;width:23%;padding:0 calc(calc(3*var(--u)) + var(--sr)) 0 calc(2*var(--u));display:flex;flex-direction:column;justify-content:center;text-align:right;font-weight:600;font-size:calc(4.8*var(--u));line-height:1.15}
@@ -215,7 +220,7 @@ button:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}
         <div class="row"><span>Tempo</span><button class="r" id="less" aria-label="Långsammare">&minus;</button><output id="bpmOut" for="bpm"></output><button class="r" id="more" aria-label="Snabbare">+</button></div>
         <input type="range" id="bpm" min="40" max="160" step="1" aria-label="Slag per minut">
         <div class="row"><span>Taktslag</span><button class="r" id="softer" aria-label="Svagare taktslag">&minus;</button><output id="volOut" for="vol"></output><button class="r" id="louder" aria-label="Starkare taktslag">+</button></div>
-        <input type="range" id="vol" min="0" max="100" step="5" aria-label="Volym på taktslagen">
+        <input type="range" id="vol" min="0" max="100" step="1" aria-label="Volym på taktslagen">
       </div>
     </div>
   </div>
@@ -522,6 +527,7 @@ function drawTempo(){
   $('bpmTxt').textContent=$('bpmOut').textContent=bpm;$('bpm').value=bpm;
   $('takt').setAttribute('aria-pressed',takt);
   $('vol').value=vol;$('volOut').textContent=vol?vol+' %':'Av';
+  for(const r of [$('bpm'),$('vol')])r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%');
 }
 function setBpm(v){
   const p=R&&pos();bpm=Math.max(40,Math.min(160,Math.round(v)));
@@ -537,6 +543,15 @@ function setVol(v){
   const now=performance.now();if(!(R&&R.beats)&&now-heard>140){heard=now;click(0,true)}      // let the new level be heard
 }
 $('vol').oninput=e=>setVol(+e.target.value);
+/* press or drag anywhere along the line, also where older Safari only accepts the handle itself */
+function slide(r,set){
+  let on=false;
+  const at=e=>{const b=r.getBoundingClientRect(),q=e.touches?e.touches[0]:e,k=Math.max(0,Math.min(1,(q.clientX-b.left-15)/(b.width-30)));set(+r.min+k*(r.max-r.min))};
+  r.addEventListener(DOWN,e=>{on=true;at(e)});
+  addEventListener(window.PointerEvent?'pointermove':'touchmove',e=>{if(on)at(e)});
+  for(const ev of ['pointerup','pointercancel','touchend','touchcancel'])addEventListener(ev,()=>{on=false});
+}
+slide($('bpm'),setBpm);slide($('vol'),setVol);
 $('softer').onclick=()=>setVol(vol-10);
 $('louder').onclick=()=>setVol(vol+10);
 $('tempo').onclick=()=>{$('sheet').hidden=!$('sheet').hidden;$('tempo').setAttribute('aria-expanded',!$('sheet').hidden)};
