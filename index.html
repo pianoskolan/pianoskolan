@@ -214,7 +214,8 @@ button:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}
       <div class="sheet" id="sheet" hidden>
         <div class="row"><span>Tempo</span><button class="r" id="less" aria-label="Långsammare">&minus;</button><output id="bpmOut" for="bpm"></output><button class="r" id="more" aria-label="Snabbare">+</button></div>
         <input type="range" id="bpm" min="40" max="160" step="1" aria-label="Slag per minut">
-        <div class="row" id="vols"><span>Taktslag</span><button data-v="0">Av</button><button data-v="1">Låg</button><button data-v="2">Högre</button></div>
+        <div class="row"><span>Taktslag</span><button class="r" id="softer" aria-label="Svagare taktslag">&minus;</button><output id="volOut" for="vol"></output><button class="r" id="louder" aria-label="Starkare taktslag">+</button></div>
+        <input type="range" id="vol" min="0" max="100" step="5" aria-label="Volym på taktslagen">
       </div>
     </div>
   </div>
@@ -222,7 +223,7 @@ button:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}
 
 <section class="about">
   <div><h2>Notraden</h2><p>Tonen som är på tur får samma färg som sin tangent. Prickarna under en spelad not räknar slagen, så att man ser hur länge den ska hållas.</p></div>
-  <div><h2>Med takt</h2><p>Appen räknar in fyra slag. Sedan rullar noterna i valt tempo med svaga taktslag, och markören visar var man är. Utan takt väntar appen tills rätt ton spelas.</p></div>
+  <div><h2>Med takt</h2><p>Appen räknar in fyra slag. Sedan rullar noterna i valt tempo med taktslag, och markören visar var man är. Tryck på bpm för att ändra tempo och hur starkt taktslagen hörs. Utan takt väntar appen tills rätt ton spelas.</p></div>
   <div><h2>Pauser och repriser</h2><p>Vid en paus räknar appen slagen och går vidare själv. Vid ett repristecken hoppar notraden tillbaka och säger till att det är andra gången.</p></div>
   <div><h2>Spela på riktigt piano</h2><p>Tryck på mikrofonen och ställ telefonen nära pianot. Appen lyssnar efter tonen som är på tur, i vilken oktav som helst. Ljudet stannar i telefonen.</p></div>
   <div><h2>Lägg appen på hemskärmen</h2><p>iPhone: öppna sidan i Safari, tryck på Dela och välj Lägg till på hemskärmen. Android: öppna sidan i Chrome, tryck på menyn och välj Installera app.</p></div>
@@ -286,7 +287,7 @@ for(const s of SONGS){Object.assign(s,parse(s.s));let k=0;const w=s.w?s.w.split(
 
 const $=id=>document.getElementById(id);
 const kb=$('kb'),scr=$('scr'),msg=$('msg'),val=$('val'),hear=$('hear'),finger=$('finger'),scroll=$('scroll');
-let song=0,step=0,miss=0,bpm=84,takt=false,vol=1,R=null,loadedAt=0,fin=false,finAt=0,page=0,resting=false,struck=0,struckDur=0,ac=null,quietUntil=0,timers=[];
+let song=0,step=0,miss=0,bpm=84,takt=false,vol=50,R=null,loadedAt=0,fin=false,finAt=0,page=0,resting=false,struck=0,struckDur=0,ac=null,quietUntil=0,timers=[];
 const S=()=>SONGS[song],cur=()=>{const o=S().order[step];return o&&S().items[o.i]};
 const kind=()=>{const it=cur();return it?it.t:''};
 const hot=window.claude&&window.claude.hot;
@@ -454,10 +455,10 @@ function load(i,at=0,ms=0){
 const pos=()=>(performance.now()-R.t0)/beatMs();
 function click(at,first){          // short and very high, so the microphone filter below removes it
   if(!vol)return;
-  const a=audio(),t=a.currentTime+Math.max(0,at),o=a.createOscillator(),g=a.createGain(),v=(first?.075:.045)*(vol===2?2.6:1);
-  o.type='triangle';o.frequency.value=first?4200:3400;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+.04);
-  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.05);
+  const a=audio(),t=a.currentTime+Math.max(0,at),o=a.createOscillator(),g=a.createGain(),v=.9*Math.pow(vol/100,1.5)*(first?1:.7);
+  o.type='square';o.frequency.value=first?4200:3400;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.setValueAtTime(v,t+.016);g.gain.exponentialRampToValueAtTime(.0005,t+.07);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.08);
 }
 function halt(){
   if(R)cancelAnimationFrame(R.raf);
@@ -516,11 +517,11 @@ function pressInTime(m,src){
 }
 
 /* ---------- controls ---------- */
-const save=()=>{try{localStorage.setItem('pianoTakt',JSON.stringify({bpm,takt,vol,song}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('pianoTakt',JSON.stringify({bpm,takt,klick:vol,song}))}catch(e){}};
 function drawTempo(){
   $('bpmTxt').textContent=$('bpmOut').textContent=bpm;$('bpm').value=bpm;
   $('takt').setAttribute('aria-pressed',takt);
-  document.querySelectorAll('#vols button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===vol));
+  $('vol').value=vol;$('volOut').textContent=vol?vol+' %':'Av';
 }
 function setBpm(v){
   const p=R&&pos();bpm=Math.max(40,Math.min(160,Math.round(v)));
@@ -530,7 +531,14 @@ function setBpm(v){
 $('bpm').oninput=e=>setBpm(+e.target.value);
 $('less').onclick=()=>setBpm(bpm-4);
 $('more').onclick=()=>setBpm(bpm+4);
-$('vols').onclick=e=>{const b=e.target.closest('button');if(b){vol=+b.dataset.v;drawTempo();save();if(!R)click(0,true)}};
+let heard=0;
+function setVol(v){
+  vol=Math.max(0,Math.min(100,Math.round(v)));drawTempo();save();
+  const now=performance.now();if(!(R&&R.beats)&&now-heard>140){heard=now;click(0,true)}      // let the new level be heard
+}
+$('vol').oninput=e=>setVol(+e.target.value);
+$('softer').onclick=()=>setVol(vol-10);
+$('louder').onclick=()=>setVol(vol+10);
 $('tempo').onclick=()=>{$('sheet').hidden=!$('sheet').hidden;$('tempo').setAttribute('aria-expanded',!$('sheet').hidden)};
 scr.addEventListener(DOWN,e=>{if(!e.target.closest('#sheet,#tempo')){$('sheet').hidden=true;$('tempo').setAttribute('aria-expanded',false)}});
 $('takt').onclick=()=>{takt=!takt;drawTempo();save();load(song)};
@@ -612,7 +620,7 @@ document.addEventListener('dblclick',e=>{if(full.matches)e.preventDefault()});
 /* keep the screen on while the child plays the real piano */
 let lock=null;
 async function awake(on){try{if(on&&!lock){if(!navigator.wakeLock)return;lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!on&&lock){await lock.release();lock=null}}catch(e){lock=null}}
-const start=d=>{try{const o=JSON.parse(localStorage.getItem('pianoTakt'));if(o){bpm=Math.max(40,Math.min(160,+o.bpm||84));takt=!!o.takt;vol=[0,1,2].includes(o.vol)?o.vol:1;if(SONGS[o.song])song=o.song}}catch(e){}drawTempo();d=d||{};const i=SONGS[d.song]?d.song:song;load(i,SONGS[i].order[d.step]?d.step:0,d.miss|0)};
+const start=d=>{try{const o=JSON.parse(localStorage.getItem('pianoTakt'));if(o){bpm=Math.max(40,Math.min(160,+o.bpm||84));takt=!!o.takt;if(o.klick>=0&&o.klick<=100)vol=+o.klick;if(SONGS[o.song])song=o.song}}catch(e){}drawTempo();d=d||{};const i=SONGS[d.song]?d.song:song;load(i,SONGS[i].order[d.step]?d.step:0,d.miss|0)};
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
 })();
 </script>
