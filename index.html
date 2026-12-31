@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pianoskolan med noter</title>
+<meta name="claude:search" content="Pianoapp för barn på iPhone och Android i liggande läge. En riktig notrad med G-klav, hel-, halv- och fjärdedelsnoter, pauser och repriser visar melodin, och ett ritat finger pekar på tangenten som är på tur mellan ettstrukna och tvåstrukna C. Elva melodier i tre nivåer, ett valbart taktläge med inräkning, taktslag, rörlig markör och eget bpm, och mikrofon som lyssnar på ett riktigt piano. Liknar en pianolektion eller ett notläsningsspel.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b3122e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pianoskolan">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffd23f;--ink:#1d1a16;--soft:#4a3d16}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1b1712;--ink:#fff4d6;--soft:#d9cba6}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b1712;--ink:#fff4d6;--soft:#d9cba6}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Fredoka,"Avenir Next","Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.page,.about{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,36px) max(16px,4vw) 4px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 6px;font-weight:700}
+.page p,.about p{margin:0;max-width:66ch;color:var(--soft)}
+.about{padding-block:8px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 28px}
+.about h2{font-size:19px;margin:0 0 2px}
+.stage{display:grid;place-items:center;padding:16px max(16px,3vw)}
+
+.phone{width:min(100%,960px);aspect-ratio:2.12/1;background:#121212;border-radius:clamp(20px,5.4vw,56px);padding:clamp(6px,1.2vw,12px);box-shadow:0 24px 50px rgba(0,0,0,.28),inset 0 0 0 2px #3a3a3a;position:relative}
+.phone::before{content:"";position:absolute;z-index:20;background:#000;left:2.4%;top:50%;transform:translateY(-50%);width:3%;height:24%;border-radius:99px}
+.phone.android::before{width:1.8%;height:auto;aspect-ratio:1;left:2.6%}
+.scr{--sl:calc(7*var(--u));--sr:calc(7*var(--u));--sb:0px;--u:3.8px;height:100%;border-radius:clamp(14px,4.4vw,46px);overflow:hidden;background:#fff3dc;color:#2b1d12;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.app{height:100%;display:grid;grid-template-rows:14.5% 2.5% 34% 1fr;grid-template-columns:minmax(0,1fr)}
+.scr button{font-family:inherit;color:inherit;touch-action:manipulation}
+button:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:calc(2*var(--u));padding:0 calc(calc(3*var(--u)) + var(--sr)) 0 calc(calc(3*var(--u)) + var(--sl))}
+.title{display:flex;align-items:center;gap:calc(2*var(--u));border:0;background:#2b1d12;color:#fff3dc!important;border-radius:99px;font-weight:600;font-size:calc(5.2*var(--u));height:calc(11.5*var(--u));padding:0 calc(4*var(--u));cursor:pointer;white-space:nowrap}
+.title svg{width:calc(4*var(--u));height:calc(4*var(--u))}
+.top .sp{flex:1}
+.title{flex:0 1 auto}.title span{overflow:hidden;text-overflow:ellipsis}.title svg{flex:none}
+.ib{flex:none;min-width:calc(11.5*var(--u));height:calc(11.5*var(--u));border-radius:99px;border:0;background:#fff;box-shadow:0 calc(.6*var(--u)) 0 #e3cfa8;display:grid;place-items:center;cursor:pointer;position:relative;padding:0;font-weight:600;font-size:calc(4.4*var(--u))}
+.ib.txt{padding:0 calc(3*var(--u))}
+.ib svg{width:calc(6.2*var(--u));height:calc(6.2*var(--u))}
+.ib[aria-pressed=true]{background:#b3122e;color:#fff;box-shadow:0 calc(.6*var(--u)) 0 #6b0f1f}
+.ib:active{transform:translateY(calc(.5*var(--u)));box-shadow:none}
+.lv{position:absolute;left:18%;right:18%;bottom:calc(-2*var(--u));height:calc(1*var(--u));border-radius:9px;background:#e9d7b5;overflow:hidden;display:none}
+[aria-pressed=true] .lv{display:block}
+.lv i{display:block;height:100%;width:0;background:#3cae4a}
+
+/* staff */
+.prog{display:flex;gap:calc(.7*var(--u));background:#fff3dc;padding:calc(.4*var(--u)) calc(calc(3*var(--u)) + var(--sr)) calc(.4*var(--u)) calc(calc(3*var(--u)) + var(--sl))}
+.prog i{flex:1;background:#ead9b8;border-radius:9px;overflow:hidden}
+.prog b{display:block;height:100%;width:0;background:#b3122e}
+.strip{position:relative;display:flex;background:#fffdf7;padding-left:calc(calc(2*var(--u)) + var(--sl));border-top:calc(.4*var(--u)) solid #ecd8b2}
+.strip svg{display:block;height:100%;flex:none;overflow:visible}
+.scroll{flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative}
+.scroll::-webkit-scrollbar{display:none}
+.ln{stroke:#8d7b66;stroke-width:1}
+.ink{fill:#2b1d12;stroke:#2b1d12}
+.n{--k:#2b1d12;color:var(--k)}
+.n .hd{fill:currentColor;stroke:none}
+.n .op{fill:none;stroke:currentColor;stroke-width:2.2}
+.n .st{stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.n .halo{fill:none}
+.n text{fill:#6a4f31;font:500 9.5px Fredoka,sans-serif;text-anchor:middle}
+.n.done{--k:#b9a78e}
+.n.now{--k:var(--c)}
+.n.now .halo{fill:var(--c);opacity:.2}
+.n.now text{fill:#2b1d12;font-weight:700}
+.n.hit{--k:#2f9a3e}.n.mis{--k:#d0392b}
+#head{display:none}
+.running #head{display:block}
+#head path{stroke:#b3122e;stroke-width:2;stroke-linecap:round;opacity:.75}
+#head circle{fill:#b3122e}
+.count{position:absolute;left:38%;top:50%;transform:translate(-50%,-50%);width:calc(26*var(--u));height:calc(26*var(--u));border-radius:50%;background:#b3122e;color:#fff;display:grid;place-items:center;font-weight:700;font-size:calc(19*var(--u));line-height:1;z-index:4}
+.rep,.ban{position:absolute;bottom:calc(1.2*var(--u));border-radius:99px;font-weight:600;white-space:nowrap;z-index:4;pointer-events:none}
+.rep{left:calc(calc(2*var(--u)) + var(--sl));background:#f4e2bf;color:#5a3a1c;font-size:calc(3.9*var(--u));line-height:calc(6*var(--u));padding:0 calc(2.6*var(--u))}
+.rep.two{background:#2f6fd6;color:#fff}
+.ban{left:42%;transform:translateX(-50%);background:#b3122e;color:#fff;font-size:calc(5*var(--u));line-height:calc(8*var(--u));padding:0 calc(4*var(--u))}
+.rs.soon .ink{fill:#d0392b;stroke:#d0392b}.rs.off .ink{fill:#c9b89a;stroke:#c9b89a}
+.beats{display:flex;gap:calc(1.4*var(--u));justify-content:flex-end;margin-top:calc(1.4*var(--u))}
+.beats i{width:calc(3*var(--u));height:calc(3*var(--u));border-radius:50%;background:#ead9b8}
+.beats i.on{background:#e07a10}.beats i.on:first-child{background:#b3122e}
+.scr .go{align-self:flex-end;margin-top:calc(1.6*var(--u));border:0;border-radius:99px;background:#2f9a3e;color:#fff;font-weight:600;font-size:calc(5*var(--u));height:calc(10*var(--u));padding:0 calc(5*var(--u));cursor:pointer}
+.running .go{background:#2b1d12}
+.ib.txt{display:flex;align-items:center;gap:calc(1.2*var(--u));white-space:nowrap}
+.ib.txt svg{width:calc(5.4*var(--u));height:calc(5.4*var(--u))}
+.sheet{position:absolute;z-index:11;top:calc(15.5*var(--u));right:calc(calc(3*var(--u)) + var(--sr));width:min(calc(104*var(--u)),calc(100% - calc(6*var(--u)) - var(--sr) - var(--sl)));background:#fff;border-radius:calc(5*var(--u));box-shadow:0 calc(2*var(--u)) calc(5*var(--u)) rgba(43,29,18,.35);padding:calc(3.4*var(--u)) calc(4*var(--u));display:grid;gap:calc(3*var(--u));font-size:calc(4.8*var(--u));font-weight:600}
+.row{display:flex;align-items:center;gap:calc(2.4*var(--u))}
+.row>span:first-child{flex:1}
+.row output{min-width:calc(24*var(--u));text-align:center;font-size:calc(7*var(--u));font-weight:700;color:#b3122e;line-height:1}
+.row button{border:0;background:#f4e2bf;border-radius:99px;min-width:calc(11.5*var(--u));height:calc(11.5*var(--u));font-size:calc(4.8*var(--u));font-weight:600;padding:0 calc(3*var(--u));cursor:pointer}
+.row button.r{font-size:calc(7*var(--u));line-height:1;padding:0}
+.row button[aria-pressed=true]{background:#2b1d12;color:#fff3dc}
+.sheet input{width:100%;height:calc(9*var(--u));margin:0;accent-color:#b3122e}
+#hold circle{fill:#ead9b8}
+#hold circle.on{fill:#3cae4a}
+.msg{flex:none;width:23%;padding:0 calc(calc(3*var(--u)) + var(--sr)) 0 calc(2*var(--u));display:flex;flex-direction:column;justify-content:center;text-align:right;font-weight:600;font-size:calc(4.8*var(--u));line-height:1.15}
+.msg small{font-size:calc(3.9*var(--u));font-weight:500;color:#6a4f31;margin-top:calc(1*var(--u))}
+
+/* keyboard */
+.piano{background:#b3122e;padding:calc(2*var(--u)) calc(calc(2*var(--u)) + var(--sr)) var(--sb) calc(calc(2*var(--u)) + var(--sl));display:grid;grid-template-rows:calc(1.8*var(--u)) 1fr;box-shadow:inset 0 calc(1.1*var(--u)) 0 #d23a52}
+.felt{background:#6b0f1f;border-radius:calc(.6*var(--u)) calc(.6*var(--u)) 0 0}
+.kb{position:relative;display:flex;touch-action:none}
+.w{flex:1;background:linear-gradient(#f1ebe0,#fffdf8 12%);border:calc(.3*var(--u)) solid #c9b89a;border-top:0;border-radius:0 0 calc(1.4*var(--u)) calc(1.4*var(--u));box-shadow:inset 0 calc(-2*var(--u)) 0 #ede3d0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:calc(3.4*var(--u))}
+.w span{width:calc(7.6*var(--u));height:calc(7.6*var(--u));border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:calc(4.7*var(--u));color:#fff;background:var(--c)}
+.w.target{background:linear-gradient(#f1ebe0,#ffefad 14%)}
+.w.ok{background:#bdeec0}.w.bad{background:#ffc9c4}
+.w.heard{box-shadow:inset 0 0 0 calc(1*var(--u)) #2f6fd6}
+.k{position:absolute;top:0;width:7.4%;height:58%;background:linear-gradient(#3a3a3a,#141414);border-radius:0 0 calc(1.2*var(--u)) calc(1.2*var(--u));box-shadow:inset 0 calc(-1.6*var(--u)) 0 #000,0 calc(.8*var(--u)) calc(1*var(--u)) rgba(0,0,0,.35);transform:translateX(-50%);cursor:pointer;z-index:2}
+.k.target{background:#e08a1e}.k.ok{background:#3cae4a}.k.bad{background:#c0392b}.k.heard{background:#2f6fd6}
+.finger{position:absolute;z-index:3;bottom:calc(12.5*var(--u));width:calc(10.5*var(--u));pointer-events:none;transform:translateX(-50%);transition:left .3s cubic-bezier(.3,1.3,.5,1)}
+.finger.up{bottom:46%}
+.finger.rest{opacity:.25}
+.finger svg{display:block;width:100%;animation:tap 1s ease-in-out infinite}
+@keyframes tap{50%{transform:translateY(calc(2.4*var(--u)))}}
+.ch{display:none;font-style:normal;font-weight:600;font-size:calc(3.5*var(--u));line-height:1.1;text-align:center;color:#fff;background:var(--c);border-radius:calc(2*var(--u));padding:calc(1.1*var(--u)) calc(.8*var(--u));margin:0 calc(.6*var(--u)) calc(2*var(--u))}
+.fin .ch:not(:empty){display:block;position:relative;z-index:3}
+.fin .finger,.fin .strip>*{visibility:hidden}
+
+/* finished + song list */
+.done-card{position:absolute;left:0;right:0;top:0;height:51%;background:#fff3dc;display:none;align-items:center;justify-content:center;gap:calc(6*var(--u));padding:0 calc(calc(4*var(--u)) + var(--sr)) 0 calc(calc(4*var(--u)) + var(--sl));z-index:9}
+.fin .done-card{display:flex}
+.done-card h2{margin:0;font-size:calc(10*var(--u));line-height:1;color:#b3122e}
+.done-card p{margin:calc(1*var(--u)) 0 0;font-size:calc(4.6*var(--u));line-height:1.2}
+.stars{display:flex;gap:calc(1.6*var(--u))}.stars svg{width:calc(14*var(--u));height:calc(14*var(--u))}
+.pick{font-size:calc(5.2*var(--u));font-weight:600;line-height:1.15;max-width:32%}
+.list{position:absolute;top:0;right:0;bottom:0;left:0;z-index:12;background:#fff3dc;padding:calc(4*var(--u)) calc(calc(4*var(--u)) + var(--sr)) calc(4*var(--u)) calc(calc(4*var(--u)) + var(--sl));overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(2*var(--u)) calc(4*var(--u));align-content:start}
+.list header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:calc(7*var(--u));color:#b3122e}
+.list h3{margin:0 0 calc(2*var(--u));font-size:calc(4.8*var(--u))}
+.list button.s{display:block;width:100%;text-align:left;border:0;border-radius:calc(3*var(--u));background:#fff;box-shadow:0 calc(.6*var(--u)) 0 #e3cfa8;padding:calc(2*var(--u)) calc(3*var(--u));margin-bottom:calc(2.4*var(--u));font-size:calc(5*var(--u));font-weight:600;line-height:1.15;cursor:pointer}
+.list button.s small{display:block;font-weight:500;font-size:calc(3.8*var(--u));color:#6a4f31}
+.list button.s[aria-pressed=true]{background:#2b1d12;color:#fff3dc}
+.list button.s[aria-pressed=true] small{color:#ecd8b2}
+.turn{display:none}
+@media (prefers-reduced-motion:reduce){.finger svg{animation:none}.finger{transition:none}}
+
+/* older iPhones (before iOS 14.5 / 15): no gap in flex rows, no aspect-ratio */
+@supports not (aspect-ratio:1/1){.phone{height:44vw;max-height:453px}}
+@supports not (inset:0){
+  .top>*+*,.title>*+*,.row>*+*{margin-left:calc(2*var(--u))}
+  .prog>*+*{margin-left:calc(.7*var(--u))}
+  .beats>*+*,.stars>*+*,.ib.txt>*+*{margin-left:calc(1.4*var(--u))}
+  .done-card>*+*{margin-left:calc(6*var(--u))}
+}
+
+/* a real phone held sideways: the app is the whole screen */
+@media (orientation:landscape) and (max-height:520px){
+  html,body{overflow:hidden;overscroll-behavior:none}
+  .page,.about{display:none}
+  .stage{padding:0;position:fixed;top:0;right:0;bottom:0;left:0;display:block}
+  .phone{width:100%;height:100%;aspect-ratio:auto;border-radius:0;padding:0;box-shadow:none}
+  .phone::before{display:none}
+  .scr{border-radius:0;--u:1vh;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
+}
+/* started from the home screen but held upright (iPhone cannot be locked sideways) */
+@media (orientation:portrait) and (max-width:520px) and (display-mode:standalone){
+  .page,.about,.stage{display:none}
+  .turn{display:grid;place-content:center;justify-items:center;gap:18px;height:100%;padding:32px;text-align:center;font-size:20px;font-weight:600;line-height:1.3}
+  .turn small{font-weight:400;font-size:16px;color:var(--soft)}
+}
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Pianoskolan</h1>
+  <p>Välj en melodi, följ noterna och tryck där fingret pekar. På telefonen vrider du den på sidan, så fyller appen hela skärmen.</p>
+</header>
+
+<div class="turn">
+  <svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="14" width="42" height="78" rx="8"/><path d="M72 22c18 4 30 18 30 36M92 50l10 10 9-11"/><rect x="50" y="68" width="60" height="38" rx="8"/></svg>
+  Vrid telefonen på sidan
+  <small>Händer inget? Stäng av rotationslåset i Kontrollcenter.</small>
+</div>
+
+<main class="stage">
+  <div class="phone" id="phone">
+    <div class="scr" id="scr">
+      <div class="app">
+        <div class="top">
+          <button class="title" id="open" aria-haspopup="true"><span id="tname"></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l4 4 4-4"/></svg></button>
+          <span class="sp"></span>
+          <button class="ib txt" id="takt" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.500 3h7l4 18h-15zM12 16l6.500-10M6 16h12"/></svg>Med takt</button>
+          <button class="ib txt" id="tempo" aria-label="Tempo och taktslag" aria-expanded="false"><svg viewBox="0 0 24 24"><ellipse cx="9" cy="18" rx="5" ry="3.700" transform="rotate(-20 9 18)" fill="currentColor"/><path d="M13.500 17V3" stroke="currentColor" stroke-width="2"/></svg><span id="bpmTxt"></span></button>
+          <button class="ib" id="ear" aria-label="Hör tonen som är på tur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+          <button class="ib" id="demo" aria-pressed="false" aria-label="Lyssna på melodin"><svg viewBox="0 0 24 24"><path id="demoIc" d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></button>
+          <button class="ib" id="mic" aria-pressed="false" aria-label="Lyssna på pianot med mikrofonen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="3" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="lv"><i id="lv"></i></span></button>
+          <button class="ib" id="again" aria-label="Börja om"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
+          <button class="ib" id="fs" aria-label="Helskärm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        </div>
+        <div class="prog" id="prog" aria-hidden="true"></div>
+        <div class="strip">
+          <div class="count" id="count" hidden></div>
+          <div class="rep" id="rep" hidden></div><div class="ban" id="ban" hidden></div>
+          <svg id="clef" viewBox="0 -18 46 98" aria-hidden="true"></svg>
+          <div class="scroll" id="scroll"></div>
+          <div class="msg" aria-live="polite"><span id="msg"></span><small id="val"></small><small id="hear"></small><div class="beats" id="beats" hidden><i></i><i></i><i></i><i></i></div><button class="go" id="go" hidden>Starta</button></div>
+        </div>
+        <div class="piano">
+          <div class="felt"></div>
+          <div class="kb" id="kb">
+            <div class="finger" id="finger" aria-hidden="true"><svg viewBox="0 0 60 104"><rect x="10" y="0" width="40" height="16" rx="4" fill="#2f6fd6"/><rect x="10" y="10" width="40" height="6" fill="#1f56b0"/><rect x="7" y="14" width="46" height="40" rx="15" fill="#ffcf9e" stroke="#8a4b1f" stroke-width="3"/><path d="M41 48c0-5 5-5 5 0" fill="none" stroke="#8a4b1f" stroke-width="2.5" stroke-linecap="round"/><rect x="20" y="38" width="16" height="62" rx="8" fill="#ffcf9e" stroke="#8a4b1f" stroke-width="3"/><path d="M24 92h8" stroke="#e9a77a" stroke-width="3" stroke-linecap="round"/><ellipse cx="8" cy="34" rx="6" ry="10" fill="#ffcf9e" stroke="#8a4b1f" stroke-width="3"/></svg></div>
+          </div>
+        </div>
+      </div>
+      <div class="done-card"><div><h2>Bra spelat!</h2><p id="donetxt"></p></div><div class="stars" id="stars"></div><div class="pick">Spela en ton för att välja vad du vill göra nu!</div></div>
+      <div class="list" id="list" hidden></div>
+      <div class="sheet" id="sheet" hidden>
+        <div class="row"><span>Tempo</span><button class="r" id="less" aria-label="Långsammare">&minus;</button><output id="bpmOut" for="bpm"></output><button class="r" id="more" aria-label="Snabbare">+</button></div>
+        <input type="range" id="bpm" min="40" max="160" step="1" aria-label="Slag per minut">
+        <div class="row" id="vols"><span>Taktslag</span><button data-v="0">Av</button><button data-v="1">Låg</button><button data-v="2">Högre</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<section class="about">
+  <div><h2>Notraden</h2><p>Tonen som är på tur får samma färg som sin tangent. Prickarna under en spelad not räknar slagen, så att man ser hur länge den ska hållas.</p></div>
+  <div><h2>Med takt</h2><p>Appen räknar in fyra slag. Sedan rullar noterna i valt tempo med svaga taktslag, och markören visar var man är. Utan takt väntar appen tills rätt ton spelas.</p></div>
+  <div><h2>Pauser och repriser</h2><p>Vid en paus räknar appen slagen och går vidare själv. Vid ett repristecken hoppar notraden tillbaka och säger till att det är andra gången.</p></div>
+  <div><h2>Spela på riktigt piano</h2><p>Tryck på mikrofonen och ställ telefonen nära pianot. Appen lyssnar efter tonen som är på tur, i vilken oktav som helst. Ljudet stannar i telefonen.</p></div>
+  <div><h2>Lägg appen på hemskärmen</h2><p>iPhone: öppna sidan i Safari, tryck på Dela och välj Lägg till på hemskärmen. Android: öppna sidan i Chrome, tryck på menyn och välj Installera app.</p></div>
+</section>
+
+<script>
+/* shows a fault on the screen instead of leaving it blank */
+window.onerror=function(m,s,l){var e=document.getElementById('msg'),v=(navigator.userAgent.match(/OS (\d+_\d+)/)||[])[1]||'';if(e){e.style.fontSize='13px';e.textContent='Fel: '+m+' (rad '+l+', iOS '+v.replace('_','.')+')'}};
+</script>
+<script>
+(function(){          // a function, not a bare { } block: older Safari loses the constants otherwise
+'use strict';
+const DOWN=window.PointerEvent?'pointerdown':'touchstart';
+/* ---------- melodies ----------
+   C D E F G A H = one octave from middle C, c = the C above. # after the letter = sharp.
+   Number = beats: none 1 (quarter), 2 (half), 4 (whole). r = rest. |: and :| = repeat. */
+const SONGS=[
+ {n:'Trappan',l:0,s:'C D E F | F E D C'},
+ {n:'Varma bullar',l:0,s:'|: E2 D2 | C4 :| C C C C | D D D D | E2 D2 | C4'},
+ {n:'Hoppsan',l:0,s:'|: C E G c | G E C2 :|'},
+ {n:'Lilla lammet',l:0,s:'E D C D | E E E2 | D D D2 | E G G2 | E D C D | E E E E | D D E D | C4'},
+ {n:'Blinka lilla stjärna',l:1,s:'C C G G | A A G2 | F F E E | D D C2 |: G G F F | E E D2 :| C C G G | A A G2 | F F E E | D D C2'},
+ {n:'Gubben Noak',l:1,s:'C C C E | D D D F | E E D D | C2 r2 | E E E E | G2 F2 | D D D D | F2 E2 | C C C E | D D D F | E E D D | C2 r2',
+  w:"Gub ben No ak gub ben No ak var en he ders man När han gick ur ar ken plan tera' han på mar ken myc ket vin ja myc ket vin ja det ta gjor de han"},
+ {n:'Till glädjen',l:1,s:'|: E E F G | G F E D | C C D E | E D D2 | E E F G | G F E D | C C D E | D C C2 :|'},
+ {n:'Hela skalan',l:1,s:'|: C D E F | G A H c | c2 r2 | c H A G | F E D C | C2 r2 :|'},
+ {n:'Bjällerklang',l:2,s:'E E E2 | E E E2 | E G C D | E4 | F F F F | F E E E | E D D E | D2 G2 | E E E2 | E E E2 | E G C D | E4 | F F F F | F E E E | G G F D | C4'},
+ {n:'When the Saints',l:2,s:'r C E F | G4 | r C E F | G4 | r C E F | G2 E2 | C2 E2 | D4 | r E E D | C2 r C | E G G G | F4 | r C E F | G2 E2 | C2 D2 | C4'},
+ {n:'Svarta katten',l:2,s:'|: D E F# G | A H G2 | c H A G | F# A G2 :| H2 r2 | A2 r2 | G F# E F# | G4'}
+];
+const LEVEL=['Lätt','Lagom','Svårare'];
+const NAMES=['C','Ciss','D','Diss','E','F','Fiss','G','Giss','A','B','H'];
+const COL={60:'#e02f28',62:'#e07a10',64:'#b98f00',65:'#2f9a3e',67:'#0f8f94',69:'#2f6fd6',71:'#8a4fd0',72:'#e02f28'};
+const WHITE=[60,62,64,65,67,69,71,72],BLACK=[[61,1],[63,2],[66,4],[68,5],[70,6]];
+const colOf=m=>COL[m]||COL[m-1];
+const name=m=>NAMES[m%12];
+const VAL={1:['Fjärdedelsnot','Fjärdedelspaus'],2:['Halvnot','Halvpaus'],4:['Helnot','Helpaus']};
+const beatsTxt=n=>n+' slag';
+
+function parse(str){
+  const items=[],order=[];let beat=0,from=0,bar=0;const bars=[];
+  const close=()=>{if(beat){bars.push(beat);bar++;beat=0}};
+  for(const t of str.trim().split(/\s+/)){
+    if(t==='|'||t==='|:'||t===':|'){
+      close();
+      const prev=items[items.length-1];
+      if(t===':|'){items.push({t:'end:'});const sec=order.slice(from).map(o=>({...o,pass:2}));order.slice(from).forEach(o=>o.pass=1);order.push(...sec);from=order.length}
+      else if(t==='|:'){if(prev&&prev.t==='bar')items.pop();items.push({t:':start'});from=order.length}
+      else items.push({t:'bar'});
+      continue;
+    }
+    const [,l,sh,d]=t.match(/^([A-Hcr])(#?)([124]?)$/),dur=+(d||1);
+    const p='CDEFGAHc'.indexOf(l),it=l==='r'?{t:'rest',dur}:{t:'note',dur,p,m:WHITE[p]+(sh?1:0),sh:!!sh};
+    it.bar=bar;beat+=dur;items.push(it);order.push({i:items.length-1,pass:0});
+  }
+  close();
+  const last=items[items.length-1];if(last.t!=='end:')items.push({t:'fine'});
+  return{items,order,bars};
+}
+for(const s of SONGS){Object.assign(s,parse(s.s));let k=0;const w=s.w?s.w.split(' '):[];for(const it of s.items)if(it.t==='note')it.w=w[k++]||''}
+
+const $=id=>document.getElementById(id);
+const kb=$('kb'),scr=$('scr'),msg=$('msg'),val=$('val'),hear=$('hear'),finger=$('finger'),scroll=$('scroll');
+let song=0,step=0,miss=0,bpm=84,takt=false,vol=1,R=null,loadedAt=0,fin=false,finAt=0,page=0,resting=false,struck=0,struckDur=0,ac=null,quietUntil=0,timers=[];
+const S=()=>SONGS[song],cur=()=>{const o=S().order[step];return o&&S().items[o.i]};
+const kind=()=>{const it=cur();return it?it.t:''};
+const hot=window.claude&&window.claude.hot;
+const beatMs=()=>60000/bpm;
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const stopTimers=()=>{timers.forEach(clearTimeout);timers=[]};
+
+/* ---------- staff ---------- */
+const lines=w=>[0,10,20,30,40].map(y=>`<path class="ln" d="M0 ${y}H${w}"/>`).join('');
+$('clef').innerHTML=lines(46)+`<path d="M14 35C9.500 35 8 31 9.500 28C12 23.500 19 24 21.500 29C24 35.500 19 41 13 41C5 41 1 34 3 27C5.500 18.500 17 12 18.500 2C19.300-5 18-12 15.500-12C12.500-12 10.500-4 11.500 4L16.500 45C17.300 51.500 14 55 10.500 54" fill="none" stroke="#2b1d12" stroke-width="2.6" stroke-linecap="round"/><circle cx="9.500" cy="51" r="3" fill="#2b1d12"/><g fill="#2b1d12" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="28" text-anchor="middle"><text x="36" y="19.500">4</text><text x="36" y="39.500">4</text></g>`;
+const WID={1:29,2:44,4:66};
+let staffW=1,plan=[],total=0;   // plan = every note in playing order, repeats written out, with its start beat
+const progress=p=>[...$('prog').children].forEach((s,k)=>s.firstChild.style.width=Math.max(0,Math.min(1,p/4-k))*100+'%');
+function staff(){
+  let x=11,h='';
+  S().items.forEach((it,i)=>{
+    if(it.t==='bar'){h+=`<path class="ink" stroke-width="1.200" d="M${x+2} 0V40"/>`;x+=13;return}
+    if(it.t===':start'){x+=3;h+=`<path class="ink" stroke="none" d="M${x} 0h4v40h-4z"/><path class="ink" stroke-width="1.200" d="M${x+7} 0V40"/><circle class="ink" cx="${x+12}" cy="15" r="1.900"/><circle class="ink" cx="${x+12}" cy="25" r="1.900"/>`;x+=23;return}
+    if(it.t==='end:'||it.t==='fine'){h+=`<g class="${it.t==='end:'?'rs':''}" data-i="${i}">`;
+      if(it.t==='end:'){h+=`<circle class="ink" cx="${x}" cy="15" r="1.900"/><circle class="ink" cx="${x}" cy="25" r="1.900"/>`;x+=5}
+      h+=`<path class="ink" stroke-width="1.200" d="M${x} 0V40"/><path class="ink" stroke="none" d="M${x+3} 0h4v40h-4z"/></g>`;x+=i<S().items.length-1?20:9;return}
+    const w=WID[it.dur],cx=it.x=x+(it.sh?17:12);let g='';
+    if(it.t==='rest'){
+      g=`<rect class="halo" x="${cx-13}" y="-4" width="26" height="48" rx="9"/>`+
+        (it.dur===1?`<path class="hd" d="M${cx-3} 5L${cx+5} 15C${cx} 19 ${cx+1} 22 ${cx+6} 28C${cx} 26-0 ${cx} 26 ${cx} 26C${cx-3} 28 ${cx-1} 32 ${cx+2} 35C${cx-7} 31 ${cx-6} 23 ${cx+1} 24L${cx-5} 16C${cx} 12 ${cx} 10 ${cx-3} 5Z"/>`
+        :`<path class="st" d="M${cx-9} ${it.dur===2?20:10}H${cx+9}"/><rect class="hd" x="${cx-6}" y="${it.dur===2?14.500:10}" width="12" height="5.500"/>`);
+    }else{
+      const y=50-5*it.p,down=it.p>=6;
+      g=`<circle class="halo" cx="${cx}" cy="${y}" r="13"/>`+
+        (it.p===0?`<path class="ln" style="stroke:currentColor" d="M${cx-10} 50H${cx+10}"/>`:'')+
+        (it.sh?`<path class="st" d="M${cx-14.500} ${y-6.500}v14M${cx-10.500} ${y-7.500}v14M${cx-17} ${y-1}l9-2.500M${cx-17} ${y+4}l9-2.500"/>`:'')+
+        (it.dur===1?`<ellipse class="hd" cx="${cx}" cy="${y}" rx="6.300" ry="4.600" transform="rotate(-20 ${cx} ${y})"/>`
+         :it.dur===2?`<ellipse class="op" cx="${cx}" cy="${y}" rx="5.400" ry="3.600" transform="rotate(-24 ${cx} ${y})"/>`
+         :`<ellipse class="op" style="stroke-width:3" cx="${cx}" cy="${y}" rx="6.400" ry="3.700"/>`)+
+        (it.dur<4?(down?`<path class="st" d="M${cx-5.600} ${y+1.500}V${y+34}"/>`:`<path class="st" d="M${cx+5.600} ${y-1.500}V${y-34}"/>`):'')+
+        (it.w?`<text x="${cx}" y="76">${it.w}</text>`:'');
+    }
+    h+=`<g class="n" data-i="${i}" style="--c:${it.t==='rest'?'#7a5a36':colOf(it.m)}">${g}</g>`;
+    x+=w+(it.sh?5:0);
+  });
+  staffW=x;
+  scroll.innerHTML=`<svg viewBox="0 -18 ${x} 98" role="img" aria-label="Noter till ${S().n}">${lines(x-2)}${h}<g id="head"><path d="M0 -10V54"/><circle cy="-12" r="4"/></g><g id="hold"></g></svg>`;
+  plan=[];let b=0;for(const o of S().order){const it=S().items[o.i];plan.push({it,i:o.i,pass:o.pass,b,d:it.dur});b+=it.dur}
+  total=b;$('prog').innerHTML='<i><b></b></i>'.repeat(Math.ceil(total/4));
+}
+function hold(it){
+  $('hold').innerHTML=Array.from({length:it.dur},(_,k)=>`<circle cx="${it.x+(k-(it.dur-1)/2)*9}" cy="62" r="3"/>`).join('');
+  [...$('hold').children].forEach((c,k)=>later(()=>c.classList.add('on'),k*beatMs()));
+}
+
+/* ---------- keyboard ---------- */
+kb.insertAdjacentHTML('beforeend',WHITE.map(m=>`<div class="w" data-m="${m}" style="--c:${COL[m]}"><em class="ch"></em><span>${name(m)}</span></div>`).join('')+BLACK.map(([m,i])=>`<div class="k" data-m="${m}" style="left:${i*12.5}%"></div>`).join(''));
+const keyEl=m=>kb.querySelector(`[data-m="${m}"]`);
+kb.addEventListener(DOWN,e=>{const k=e.target.closest('[data-m]');if(k){e.preventDefault();press(+k.dataset.m,'tap')}});
+function flash(m,c){const k=keyEl(m);k.classList.add(c);setTimeout(()=>k.classList.remove(c),300)}
+function point(m){const k=keyEl(m),b=k.classList.contains('k');finger.style.left=(k.offsetLeft+(b?0:k.offsetWidth/2))+'px';finger.classList.toggle('up',b)}
+const nextNote=()=>{for(let j=step;j<S().order.length;j++){const it=S().items[S().order[j].i];if(it.t==='note')return it}};
+
+/* ---------- sound ---------- */
+function audio(){
+  if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state!=='running')ac.resume().catch(()=>{});
+  return ac;
+}
+function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}   // iPhone: play even with the silent switch on
+session('playback');
+for(const ev of ['touchend','pointerup','click'])addEventListener(ev,()=>audio(),{passive:true}); // iPhone starts sound on release only
+function tone(m,dur=1.4,vol=.32){
+  const a=audio(),t=a.currentTime,f=440*2**((m-69)/12),g=a.createGain(),lp=a.createBiquadFilter();
+  lp.type='lowpass';lp.frequency.setValueAtTime(f*9,t);lp.frequency.exponentialRampToValueAtTime(f*2.2,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(vol*.25,t+dur*.85);g.gain.linearRampToValueAtTime(0,t+dur);
+  g.connect(lp);lp.connect(a.destination);
+  for(const [h,v,type] of [[1,1,'triangle'],[2,.35,'sine'],[3,.14,'sine'],[4,.06,'sine']]){
+    const o=a.createOscillator(),og=a.createGain();o.type=type;o.frequency.value=f*h;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(t+dur+.05);
+  }
+  quietUntil=performance.now()+750;
+}
+
+/* ---------- play ---------- */
+function draw(){
+  const o=S().order[step],i=o?o.i:Infinity,it=cur();
+  repeatInfo(o);
+  scroll.querySelectorAll('.n').forEach(n=>{const k=+n.dataset.i;n.classList.toggle('done',k<i);n.classList.toggle('now',k===i)});
+  if(it&&!R){const f=scroll.clientHeight/98;const left=it.x*f-scroll.clientWidth*.32;if(scroll.scrollTo&&'scrollBehavior' in document.documentElement.style)scroll.scrollTo({left,behavior:'smooth'});else scroll.scrollLeft=left}
+  kb.querySelectorAll('.target').forEach(e=>e.classList.remove('target'));
+  const nx=nextNote();
+  if(nx){point(nx.m);if(it.t==='note')keyEl(nx.m).classList.add('target')}
+  finger.classList.toggle('rest',!!it&&it.t==='rest');
+  if(!R)progress(plan[step]?plan[step].b:total);
+  val.textContent=R||!it?val.textContent:`${VAL[it.dur][it.t==='rest'?1:0]}, ${beatsTxt(it.dur)}`;
+  if(hot&&hot.snapshot)hot.snapshot(()=>({song,step:R?0:step,miss:R?0:miss}));
+}
+/* repeats: a badge shows which time through it is, a banner announces the jump, the repeat sign turns red, then grey */
+function repeatInfo(o){
+  const p=o?o.pass:0,b=$('rep');b.hidden=!p;b.classList.toggle('two',p===2);b.textContent=`Gång ${p} av 2`;
+  const end=p?S().items.findIndex((x,k)=>k>o.i&&x.t==='end:'):-1;
+  scroll.querySelectorAll('.rs').forEach(g=>{const k=+g.dataset.i;g.classList.toggle('soon',k===end&&p===1);g.classList.toggle('off',(k===end&&p===2)||(!!o&&k<o.i))});
+}
+let banT=0;
+function banner(s,ms=1600){clearTimeout(banT);$('ban').textContent=s;$('ban').hidden=!s;if(s)banT=setTimeout(()=>$('ban').hidden=true,ms)}
+const PRAISE=['Bra!','Snyggt!','Rätt!','Toppen!','Ja!'];
+function advance(){   // to the next note; rests are counted by the app
+  const was=S().order[step];step++;
+  const o=S().order[step];
+  if(!S().order.slice(step).some(q=>S().items[q.i].t==='note')){step=S().order.length;draw();later(finish,Math.min(900,struckDur));return}
+  if(o.i<was.i){msg.textContent='Repris! En gång till.';banner('Repris! Samma takter en gång till')}
+  else if(was.pass===2&&!o.pass)banner('Reprisen är klar, nu går vi vidare');
+  const it=cur();
+  if(it.t==='rest'){
+    resting=true;
+    later(()=>{msg.textContent='Paus! Räkna tyst.';draw();hold(it);later(()=>{resting=false;advance();if(kind()==='note'&&!msg.textContent.startsWith('Repris'))msg.textContent='Nu spelar du!'},it.dur*beatMs())},struckDur);
+  }else draw();
+}
+function press(m,src){
+  if(src==='tap')tone(m);
+  if(!$('list').hidden)return;
+  if(fin)return choose(m);
+  if(R)return R.auto?undefined:pressInTime(m,src);
+  if(takt){if(performance.now()-loadedAt>700)go(false);return}
+  const it=cur();if(!it)return;
+  if(resting){msg.textContent='Vänta, det är paus.';return}
+  const ok=src==='mic'?m%12===it.m%12:m===it.m;
+  flash(src==='mic'?it.m:m,ok?'ok':'bad');
+  if(!ok){miss++;msg.textContent=`Det var ${name(m)}. Leta efter ${name(it.m)}.`;return}
+  const now=performance.now(),early=struck&&struckDur>beatMs()*1.5&&now-struck<struckDur*.6;
+  stopTimers();
+  msg.textContent=early?'Rätt! Håll långa toner lite längre.':PRAISE[Math.floor(Math.random()*PRAISE.length)];
+  struck=now;struckDur=it.dur*beatMs();
+  hold(it);advance();
+}
+/* finished: C = again, D E F G A = five other songs, H = more songs */
+const CH={2:0,4:1,5:2,7:3,9:4};
+const others=()=>{const r=[];for(let k=1;k<SONGS.length;k++)r.push((song+k)%SONGS.length);return r};
+function choices(){
+  const o=others();
+  WHITE.forEach(m=>{const pc=m%12;keyEl(m).querySelector('.ch').textContent=m===72?'':pc===0?'Spela igen':pc===11?'Fler sånger':SONGS[o[(page*5+CH[pc])%o.length]].n});
+}
+function finish(){
+  const notes=plan.filter(e=>e.it.t==='note').length,hits=R?R.hits:0;
+  const st=R?(hits>=notes*.9?3:hits>=notes*.6?2:1):miss===0?3:miss<=Math.ceil(notes/8)?2:1;
+  $('stars').innerHTML=[1,2,3].map(i=>`<svg viewBox="0 0 24 24"><path d="M12 2.500l2.900 6 6.600.800-4.900 4.600 1.300 6.600L12 17.300l-5.900 3.200 1.300-6.600L2.500 9.300l6.600-.800z" fill="${i<=st?'#f5c400':'#ead9b8'}" stroke="${i<=st?'#c58f00':'#d6c29c'}" stroke-width="1.200" stroke-linejoin="round"/></svg>`).join('');
+  $('donetxt').textContent=R?`${S().n}: ${hits} av ${notes} toner i takt.`:miss===0?`${S().n} utan ett enda fel!`:`${S().n} klar, med ${miss} ${miss===1?'miss':'missar'}.`;
+  halt();
+  page=0;choices();fin=true;finAt=performance.now();scr.classList.add('fin');
+}
+function choose(m){
+  if(performance.now()-finAt<1200)return;
+  const pc=m%12;
+  if(pc===11){page=1-page;choices();finAt=performance.now()-700;flash(71,'ok');return}
+  if(pc!==0&&CH[pc]===undefined)return;
+  const to=pc===0?song:others()[(page*5+CH[pc])%others().length];
+  flash(60+pc,'ok');finAt=Infinity;later(()=>load(to),300);
+}
+function load(i,at=0,ms=0){
+  stopTimers();halt();banner('');loadedAt=performance.now();
+  song=i;step=at;miss=ms;fin=false;resting=false;struck=0;
+  scr.classList.remove('fin');$('list').hidden=true;$('tname').textContent=S().n;save();
+  while(kind()==='rest')step++;          // an opening rest needs no waiting
+  msg.textContent=takt?'Tryck Starta eller spela en ton!':'Tryck där fingret pekar!';
+  $('go').hidden=!takt;$('sheet').hidden=true;
+  staff();scroll.scrollLeft=0;draw();
+}
+
+/* ---------- in time: the song runs on a clock ---------- */
+const pos=()=>(performance.now()-R.t0)/beatMs();
+function click(at,first){          // short and very high, so the microphone filter below removes it
+  if(!vol)return;
+  const a=audio(),t=a.currentTime+Math.max(0,at),o=a.createOscillator(),g=a.createGain(),v=(first?.075:.045)*(vol===2?2.6:1);
+  o.type='triangle';o.frequency.value=first?4200:3400;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+.04);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.05);
+}
+function halt(){
+  if(R)cancelAnimationFrame(R.raf);
+  R=null;scr.classList.remove('running');$('count').hidden=true;$('beats').hidden=true;$('go').textContent='Starta';
+  $('demo').setAttribute('aria-pressed',false);$('demoIc').setAttribute('d','M7 4.500v15l12.500-7.500z');
+}
+function go(auto){
+  load(song);audio();
+  const lead=takt?4:.5;
+  R={auto,beats:takt,t0:performance.now()+lead*beatMs(),next:takt?-4:0,j:0,a:0,q:0,hits:0,hit:new Set(),raf:0};
+  step=0;scr.classList.add('running');$('go').textContent='Stopp';$('beats').hidden=!takt;val.textContent='';
+  if(auto){$('demo').setAttribute('aria-pressed',true);$('demoIc').setAttribute('d','M6 5h4.500v14H6zM13.500 5H18v14h-4.500z')}
+  msg.textContent=auto?'Lyssna och titta.':'Gör dig redo!';
+  draw();tick();
+}
+const mark=(i,c)=>scroll.querySelector(`.n[data-i="${i}"]`).classList.add(c);
+const slack=()=>Math.min(.45,420/beatMs());       // how far off the beat still counts, in beats
+function tick(){
+  const p=pos();
+  while(R.beats&&R.next<total&&R.next<p+130/beatMs()){click((R.next-p)*beatMs()/1000,R.next%4===0);R.next++}
+  // which note is up next
+  let moved=false;
+  while(R.j<plan.length){
+    const e=plan[R.j];
+    if(R.auto||e.it.t==='rest'){if(p<e.b+e.d-(R.auto?0:.5))break}
+    else if(!R.hit.has(R.j)){if(p<e.b+slack())break;mark(e.i,'mis');msg.textContent='Fortsätt, häng med!'}
+    R.j++;moved=true;
+    const n=plan[R.j];
+    if(n&&e.pass===2&&!n.pass){banner('Reprisen är klar, nu går vi vidare');if(R.auto)msg.textContent='Lyssna och titta.'}
+    if(n&&n.i<e.i){msg.textContent='Repris! En gång till.';banner('Repris! Samma takter en gång till',Math.max(0,n.b-p)*beatMs()+1200);scroll.querySelectorAll('.hit,.mis').forEach(x=>{if(+x.dataset.i>=n.i)x.classList.remove('hit','mis')})}
+  }
+  if(moved){step=R.j;draw()}
+  while(R.auto&&R.a<plan.length&&plan[R.a].b<=p){const e=plan[R.a++];if(e.it.t==='note'){tone(e.it.m,e.d*beatMs()/1000*1.05);flash(e.it.m,'ok')}}
+  // playhead, scrolling, bar number, beat lamps
+  while(R.q<plan.length-1&&plan[R.q+1].b<=p)R.q++;
+  const e=plan[R.q],n=plan[R.q+1],end=n&&n.i>e.i?n.it.x:e.it.x+WID[e.d];
+  const x=p<0?e.it.x+Math.max(p,-1)*10:e.it.x+(end-e.it.x)*Math.min(1,(p-e.b)/e.d);
+  $('head').setAttribute('transform',`translate(${x.toFixed(1)} 0)`);
+  scroll.scrollLeft=x*scroll.clientHeight/98-scroll.clientWidth*.35;
+  progress(p);
+  const cd=$('count');cd.hidden=p>=0||!R.beats;if(p<0)cd.textContent=Math.max(1,Math.floor(p)+5);
+  val.textContent=`Takt ${e.it.bar+1} av ${S().bars.length}${e.pass===2?', repris':''}`;
+  const b=((Math.floor(p)%4)+4)%4;[...$('beats').children].forEach((d,k)=>d.classList.toggle('on',k===b));
+  if(p>=total){if(R.auto){load(song);msg.textContent=takt?'Din tur! Tryck Starta eller spela en ton.':'Nu är det din tur!'}else finish();return}
+  R.raf=requestAnimationFrame(tick);
+}
+function pressInTime(m,src){
+  const p=pos()-(src==='mic'?160/beatMs():0);       // the microphone needs a moment to be sure of a tone
+  if(p<-slack()){msg.textContent='Vänta in räkningen.';return}
+  let best=-1,off=9;
+  plan.forEach((e,k)=>{const d=Math.abs(p-e.b);if(k>=R.j&&e.it.t==='note'&&!R.hit.has(k)&&d<=slack()&&d<off&&(src==='mic'?m%12===e.it.m%12:m===e.it.m)){best=k;off=d}});
+  if(best<0){if(src==='tap')flash(m,'bad');msg.textContent='Följ markören.';return}
+  const e=plan[best],ms=(p-e.b)*beatMs();
+  R.hit.add(best);R.hits++;mark(e.i,'hit');flash(e.it.m,'ok');
+  msg.textContent=ms<-130?'Rätt ton, lite tidigt.':ms>130?'Rätt ton, lite sent.':'Mitt i takten!';
+}
+
+/* ---------- controls ---------- */
+const save=()=>{try{localStorage.setItem('pianoTakt',JSON.stringify({bpm,takt,vol,song}))}catch(e){}};
+function drawTempo(){
+  $('bpmTxt').textContent=$('bpmOut').textContent=bpm;$('bpm').value=bpm;
+  $('takt').setAttribute('aria-pressed',takt);
+  document.querySelectorAll('#vols button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===vol));
+}
+function setBpm(v){
+  const p=R&&pos();bpm=Math.max(40,Math.min(160,Math.round(v)));
+  if(R)R.t0=performance.now()-p*beatMs();      // keep the place in the song
+  drawTempo();save();
+}
+$('bpm').oninput=e=>setBpm(+e.target.value);
+$('less').onclick=()=>setBpm(bpm-4);
+$('more').onclick=()=>setBpm(bpm+4);
+$('vols').onclick=e=>{const b=e.target.closest('button');if(b){vol=+b.dataset.v;drawTempo();save();if(!R)click(0,true)}};
+$('tempo').onclick=()=>{$('sheet').hidden=!$('sheet').hidden;$('tempo').setAttribute('aria-expanded',!$('sheet').hidden)};
+scr.addEventListener(DOWN,e=>{if(!e.target.closest('#sheet,#tempo')){$('sheet').hidden=true;$('tempo').setAttribute('aria-expanded',false)}});
+$('takt').onclick=()=>{takt=!takt;drawTempo();save();load(song)};
+$('go').onclick=()=>R?load(song):go(false);
+$('ear').onclick=()=>{const it=cur();if(it&&it.t==='note'&&!R){tone(it.m,it.dur*beatMs()/1000);flash(it.m,'heard')}};
+$('demo').onclick=()=>R&&R.auto?load(song):go(true);
+$('again').onclick=()=>load(song);
+$('open').onclick=()=>{
+  load(song);
+  $('list').innerHTML=`<header><span>Välj melodi</span><button class="ib" id="shut" aria-label="Stäng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>`+
+    LEVEL.map((l,k)=>`<div><h3>${l}</h3>${SONGS.map((s,i)=>s.l!==k?'':`<button class="s" data-i="${i}" aria-pressed="${i===song}">${s.n}<small>${s.bars.length} takter${[s.s.includes(':|')?', repris':'',/\br/.test(s.s)?', pauser':'',s.s.includes('#')?', svart tangent':''].join('')}</small></button>`).join('')}</div>`).join('');
+  $('list').hidden=false;
+};
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='shut')$('list').hidden=true;else load(+b.dataset.i)};
+if(/Android/.test(navigator.userAgent))$('phone').classList.add('android');
+const root=document.documentElement;
+const installed=navigator.standalone||matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches;
+$('fs').hidden=!root.requestFullscreen||installed;      // iPhone uses the home screen instead
+$('fs').onclick=async()=>{try{if(document.fullscreenElement)return await document.exitFullscreen();await root.requestFullscreen({navigationUI:'hide'});if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{})}catch(e){msg.textContent='Helskärm går inte här.'}};
+/* --u = one hundredth of the app's height; every size in the app is a multiple of it */
+let lastH=0,lastW=0;
+function fit(){const h=scr.clientHeight,w=scr.clientWidth;if(!h||(h===lastH&&w===lastW))return;lastH=h;lastW=w;scr.style.setProperty('--u',h/100+'px');if(plan.length&&S().order[step])draw()}
+if(window.ResizeObserver){const ro=new ResizeObserver(fit);ro.observe(scr)}
+for(const ev of ['resize','orientationchange','pageshow'])addEventListener(ev,()=>{fit();setTimeout(fit,350)});
+fit();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(R)load(song);if(mic)micOff()}});
+
+/* ---------- microphone ---------- */
+let mic=null;
+function pitch(b,sr){
+  const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r=Math.sqrt(r/n);
+  if(r<.01)return[-1,r];
+  const M=Math.min(n>>1,Math.ceil(sr/70)),W=n-M,c=new Float32Array(M);
+  for(let i=0;i<M;i++){let s=0,e=0;for(let j=0;j<W;j++){s+=b[j]*b[j+i];e+=b[j]*b[j]+b[j+i]*b[j+i]}c[i]=e?2*s/e:0}
+  let d=1;while(d<M-1&&c[d]>0)d++;
+  let mx=0;for(let i=d;i<M;i++)if(c[i]>mx)mx=c[i];
+  if(mx<.7)return[-1,r];
+  let p=d;while(p<M-1&&!(c[p]>mx*.9&&c[p]>=c[p-1]&&c[p]>=c[p+1]))p++;   // first strong peak avoids octave errors
+  if(p>=M-1)return[-1,r];
+  const A=(c[p-1]+c[p+1]-2*c[p])/2,B=(c[p+1]-c[p-1])/2;
+  return[sr/(A?p-B/(2*A):p),r];
+}
+async function micOn(){
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
+    session('play-and-record');const a=audio();
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    await a.resume();
+    const an=a.createAnalyser(),src=a.createMediaStreamSource(st);an.fftSize=2048;
+    const f1=a.createBiquadFilter(),f2=a.createBiquadFilter();f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=1200;
+    src.connect(f1);f1.connect(f2);f2.connect(an);          // keeps the piano, drops the clicks
+    const buf=new Float32Array(an.fftSize),raw=new Uint8Array(an.fftSize);let cand=null,stable=0,armed=true,last=null,prev=0,heardAt=0;
+    const id=setInterval(()=>{
+      if(an.getFloatTimeDomainData)an.getFloatTimeDomainData(buf);else{an.getByteTimeDomainData(raw);for(let i=0;i<raw.length;i++)buf[i]=(raw[i]-128)/128}
+      const [f,r]=pitch(buf,a.sampleRate);
+      $('lv').style.width=Math.min(100,r*900)+'%';
+      if(r>.02&&r>prev*1.7)armed=true;
+      prev=prev*.6+r*.4;
+      if(f<0){cand=null;stable=0;if(r<.012)armed=true;return}
+      const m=Math.round(12*Math.log2(f/440))+69;hear.textContent='Jag hör '+name(m);
+      if(m===cand)stable++;else{cand=m;stable=1}
+      const right=cur()&&cur().m%12===m%12;           // a wrong tone must last longer before it counts
+      const now=performance.now(),ring=m%12===last&&now-heardAt<(right?160:900);   // the previous tone still ringing
+      if(stable>=(right?3:5)&&(armed||m%12!==last)&&!ring&&now>quietUntil){armed=false;last=m%12;heardAt=now;press(m,'mic')}
+    },40);
+    mic={st,id,src};awake(true);$('mic').setAttribute('aria-pressed','true');msg.textContent='Spela på pianot, jag lyssnar!';
+  }catch(e){session('playback');msg.textContent='Mikrofonen går inte att starta här.'}
+}
+function micOff(){clearInterval(mic.id);mic.src.disconnect();mic.st.getTracks().forEach(t=>t.stop());mic=null;awake(false);session('playback');$('mic').setAttribute('aria-pressed','false');hear.textContent=''}
+$('mic').onclick=()=>mic?micOff():micOn();
+
+if('serviceWorker' in navigator&&(location.hostname==='localhost'||(location.protocol==='https:'&&window.top===window)))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* no zooming by accident while the app fills the screen; a page that is already zoomed in can still be zoomed out */
+const full=matchMedia('(orientation:landscape) and (max-height:520px)');
+const locked=()=>full.matches&&!(window.visualViewport&&visualViewport.scale>1.02);
+document.addEventListener('gesturestart',e=>{if(locked())e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&locked()&&e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>{if(full.matches)e.preventDefault()});
+/* keep the screen on while the child plays the real piano */
+let lock=null;
+async function awake(on){try{if(on&&!lock){if(!navigator.wakeLock)return;lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}else if(!on&&lock){await lock.release();lock=null}}catch(e){lock=null}}
+const start=d=>{try{const o=JSON.parse(localStorage.getItem('pianoTakt'));if(o){bpm=Math.max(40,Math.min(160,+o.bpm||84));takt=!!o.takt;vol=[0,1,2].includes(o.vol)?o.vol:1;if(SONGS[o.song])song=o.song}}catch(e){}drawTempo();d=d||{};const i=SONGS[d.song]?d.song:song;load(i,SONGS[i].order[d.step]?d.step:0,d.miss|0)};
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
+})();
+</script>
+</body>
+</html>
